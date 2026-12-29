@@ -564,6 +564,8 @@ class Controls:
       pause_allowed = self.lateral_pause.allowed(CS, now_ns=pause_now_ns, source_ns=pause_source, drive_id=pause_drive)
 
     CC.latActive = bool(CC.latActive and pause_allowed)
+    if self.CP.carFingerprint == SUBARU_CAR.SUBARU_OUTBACK_2023 and CS.genericToggle:
+      CC.latActive = False
 
     torque_host = self.torque_host
     if torque_host is not None:
@@ -1057,6 +1059,9 @@ class Controls:
       if self.sm.valid['driverAssistance']:
         hudControl.leftLaneDepart = self.sm['driverAssistance'].leftLaneDeparture
         hudControl.rightLaneDepart = self.sm['driverAssistance'].rightLaneDeparture
+
+    if self.CP.carFingerprint == SUBARU_CAR.SUBARU_OUTBACK_2023 and CS.genericToggle:
+      hudControl.lanesVisible = hudControl.leftLaneVisible = hudControl.rightLaneVisible = False
 
     feedback_input_limited = self.steer_limited_by_safety
     if CC.latActive:
