@@ -3,6 +3,7 @@ from opendbc.can import CANDefine, CANParser
 from opendbc.car import Bus, structs, create_button_events
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
+from opendbc.car.subaru.outback_lkas import OutbackLkas
 from opendbc.car.subaru.stock_aol import qualified as stock_aol_qualified
 from opendbc.car.subaru.values import CAR, DBC, CanBus, FROGGER_ANGLE_SIBLINGS, SubaruFlags
 from opendbc.car import CanSignalRateCalculator
@@ -48,6 +49,7 @@ class CarState(CarStateBase):
     self.prev_cam_lkas_toggle: bool | None = None
     self.prev_cruise_available: bool | None = None
     self.aol_enabled = True
+    self.outback_lkas = OutbackLkas() if CP.carFingerprint == CAR.SUBARU_OUTBACK_2023 else None
     self.lateral_off = False
     self._prev_aol_enabled: bool | None = None
     self._lkas_event_hold_frames = 0
@@ -260,6 +262,18 @@ class CarState(CarStateBase):
             self._lkas_event_hold_frames -= 1
         self._sync_legacy_2025_lateral_mode(bool(ret.cruiseState.available), lkas_pressed)
         self.prev_cruise_available = bool(ret.cruiseState.available)
+
+      if self.outback_lkas is not None:
+        # Publish one persistent veto for both Controls and the CAN sender. A missed
+        # carState tick or a stale HUD echo must never undo an OFF press.
+        enabled = self.aol_enabled and stock_aol_qualified(self.CP, marked_only=True)
+        ret.genericToggle = self.outback_lkas.update(
+          main=bool(enabled and ret.cruiseState.available),
+          fault=bool(ret.steerFaultTemporary or ret.steerFaultPermanent or ret.accFaulted or cp_cam.bus_timeout),
+          dash=int(self.es_lkas_state_msg["LKAS_Dash_State"]),
+          counter=int(self.es_lkas_state_msg["COUNTER"]),
+          stamp=int(cp_cam.ts_nanos["ES_LKAS_State"]["COUNTER"]),
+        )
 
       # TODO: Hybrid cars don't have ES_Distance, need a replacement
       if not (self.CP.flags & SubaruFlags.HYBRID):
