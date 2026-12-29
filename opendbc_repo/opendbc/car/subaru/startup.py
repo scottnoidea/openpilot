@@ -14,7 +14,8 @@ def checksum(address, data):
 
 def supported(cp):
   try:
-    return (qualified(cp) and cp.brand == 'subaru' and cp.carFingerprint in (CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2023) and
+    return (qualified(cp) and cp.brand == 'subaru' and
+            cp.carFingerprint in (CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU) and
             not cp.notCar and not cp.passive and not cp.dashcamOnly and not cp.openpilotLongitudinalControl and
             cp.pcmCruise and len(cp.safetyConfigs) == 1 and
             cp.safetyConfigs[0].safetyModel == structs.CarParams.SafetyModel.subaru and
@@ -37,8 +38,8 @@ def prepare(cp, enabled):
 class StartupSources:
   def __init__(self, cp=None):
     self.buses = dict(BUSES)
-    self.state_zero_supported = cp is not None and selected(cp) and cp.carFingerprint == CAR.SUBARU_OUTBACK_2023
-    if cp is not None and cp.carFingerprint == CAR.SUBARU_OUTBACK_2023:
+    self.state_zero_supported = cp is not None and selected(cp) and cp.carFingerprint in (CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU)
+    if cp is not None and cp.carFingerprint in (CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU):
       self.buses[0x48] = 1
     self.blocked = False
     self.frames = {}

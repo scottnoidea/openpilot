@@ -10,7 +10,7 @@ from opendbc.car.subaru.values import (CAR, FROGGER_ANGLE_SIBLINGS, EARLY_GLOBAL
                                        CanBus, SubaruFlags, SubaruSafetyFlags, crosstrek_oscillation_eps)
 
 GEN2_ANGLE_PORTS = frozenset((CAR.SUBARU_CROSSTREK_2025, CAR.SUBARU_IMPREZA_2025, CAR.SUBARU_LEGACY_2025,
-                               CAR.SUBARU_ASCENT_2023, CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023))
+                               CAR.SUBARU_ASCENT_2023, CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU))
 
 
 class CarInterface(CarInterfaceBase):
@@ -86,11 +86,11 @@ class CarInterface(CarInterfaceBase):
         ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.GEN2.value
       if candidate in GEN2_ANGLE_PORTS:
         ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.LKAS_ANGLE.value
-        if candidate in (CAR.SUBARU_LEGACY_2025, CAR.SUBARU_ASCENT_2023, CAR.SUBARU_OUTBACK_2023):
+        if candidate in (CAR.SUBARU_LEGACY_2025, CAR.SUBARU_ASCENT_2023, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU):
           ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.FIXED_ANGLE_LIMITS.value
         if candidate in FROGGER_ANGLE_SIBLINGS and ret.flags & SubaruFlags.ASCENT_LKAS_ALERT:
           ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.ASCENT_LKAS_ALERT.value
-        if candidate == CAR.SUBARU_OUTBACK_2023:
+        if candidate in (CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU):
           ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.D_PLATFORM.value
         if candidate == CAR.SUBARU_ASCENT_2023:
           ret.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.ANGLE_MAIN_BUS.value

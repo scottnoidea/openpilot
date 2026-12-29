@@ -18,7 +18,7 @@ MAX_STEER_RATE_FRAMES = 7  # tx control frames needed before torque can be cut
 CROSSTREK_ALPHA_ACCEL_RISE_PER_COMMAND = 1.0 * 5 * DT_CTRL
 CROSSTREK_ALPHA_ENGINE_BRAKE_PRESSURE = 70
 GEN2_ANGLE_PORTS = frozenset((CAR.SUBARU_CROSSTREK_2025, CAR.SUBARU_IMPREZA_2025, CAR.SUBARU_LEGACY_2025,
-                               CAR.SUBARU_ASCENT_2023, CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023))
+                               CAR.SUBARU_ASCENT_2023, CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU))
 
 
 class CarController(CarControllerBase):
@@ -190,6 +190,9 @@ class CarController(CarControllerBase):
       can_sends.extend(self.avh_startup.update(now, source.frames, self.avh_startup.configured(now), safe,
                                              CC.enabled or CC.latActive or CC.longActive))
 
+    # Enforce the current Outback veto even if the last Controls message predates the press.
+    outback_lkas_off = self.CP.carFingerprint == CAR.SUBARU_OUTBACK_2022_AU and CS.out.genericToggle
+
     # *** steering ***
     angle_target = actuators.steeringAngleDeg
     if self.angle_filter is not None:
@@ -222,7 +225,7 @@ class CarController(CarControllerBase):
         angle_available = (CC.latActive and aol_motion_ok and CS.out.cruiseState.available and
                            (independent_lateral or (CC.enabled and CS.out.cruiseState.enabled and not CS.out.brakePressed)) and
                            gear_ok and
-                           not legacy_lateral_off and
+                           not legacy_lateral_off and not outback_lkas_off and
                            not CS.out.standstill and not CS.out.steerFaultTemporary and not CS.out.steerFaultPermanent)
         angle_active = self.angle_active(CS, angle_available)
         if self.CP.carFingerprint in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}:
@@ -245,7 +248,7 @@ class CarController(CarControllerBase):
           apply_angle = apply_std_steer_angle_limits(angle_target, self.apply_angle_last,
                                                      CS.out.vEgoRaw, CS.out.steeringAngleDeg, angle_active,
                                                      self.p.LEGACY_2025_ANGLE_LIMITS)
-        elif self.CP.carFingerprint in (CAR.SUBARU_ASCENT_2023, CAR.SUBARU_OUTBACK_2023):
+        elif self.CP.carFingerprint in (CAR.SUBARU_ASCENT_2023, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU):
           apply_angle = apply_std_steer_angle_limits(actuators.steeringAngleDeg, self.apply_angle_last,
                                                      CS.out.vEgoRaw, CS.out.steeringAngleDeg, angle_active,
                                                      self.p.FIXED_ANGLE_LIMITS)
@@ -395,13 +398,16 @@ class CarController(CarControllerBase):
           ))
         else:
           lkas_active = self.angle_was_active if self.CP.carFingerprint in GEN2_ANGLE_PORTS else CC.enabled
+          if outback_lkas_off:
+            lkas_active = False
           lkas_state_msg = CS.es_lkas_state_msg
           if self.CP.carFingerprint in GEN2_ANGLE_PORTS or subaru_aol_qualified(self.CP, marked_only=True):
             if self.CP.carFingerprint not in GEN2_ANGLE_PORTS:
               lkas_active = CC.latActive
             lkas_state_msg = dict(lkas_state_msg, LKAS_ACTIVE=int(lkas_active))
           can_sends.append(subarucan.create_es_lkas_state(self.packer, self.frame // 10, lkas_state_msg, lkas_active, hud_control.visualAlert,
-                                                          hud_control.leftLaneVisible, hud_control.rightLaneVisible,
+                                                          hud_control.leftLaneVisible and not outback_lkas_off,
+                                                          hud_control.rightLaneVisible and not outback_lkas_off,
                                                           hud_control.leftLaneDepart, hud_control.rightLaneDepart))
 
         if self.CP.flags & SubaruFlags.SEND_INFOTAINMENT:

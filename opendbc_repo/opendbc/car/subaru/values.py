@@ -246,6 +246,11 @@ class CAR(Platforms):
     SUBARU_OUTBACK.specs,
     flags=SubaruFlags.LKAS_ANGLE | SubaruFlags.D_PLATFORM,
   )
+  SUBARU_OUTBACK_2022_AU = SubaruGen2PlatformConfig(
+    [SubaruCarDocs("Subaru Outback (Australia) 2022", "All", car_parts=CarParts.common([CarHarness.subaru_d]))],
+    SUBARU_OUTBACK.specs,
+    flags=SubaruFlags.LKAS_ANGLE | SubaruFlags.D_PLATFORM,
+  )
   SUBARU_ASCENT_2023 = SubaruGen2PlatformConfig(
     [SubaruCarDocs("Subaru Ascent 2023", "All", car_parts=CarParts.common([CarHarness.subaru_d]))],
     SUBARU_ASCENT.specs,
