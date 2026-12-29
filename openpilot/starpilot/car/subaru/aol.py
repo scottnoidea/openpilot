@@ -137,7 +137,8 @@ def ordinary_axis_request_allowed(cp, state):
 
 def create_intent(cp, settings):
   main_arm = (cp.carFingerprint in (CAR.SUBARU_CROSSTREK_2025, CAR.SUBARU_IMPREZA_2025) or
-              (cp.carFingerprint in EARLY_GLOBAL_TORQUE_CARS | {CAR.SUBARU_IMPREZA_2020, CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2023} and qualified(cp)))
+              (cp.carFingerprint in EARLY_GLOBAL_TORQUE_CARS | {CAR.SUBARU_IMPREZA_2020, CAR.SUBARU_LEGACY_2025,
+                                                                  CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU} and qualified(cp)))
   return SubaruStockCardIntent(settings, main_arm=main_arm,
                                allow_manumatic=(cp.carFingerprint in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}))
 
@@ -251,7 +252,8 @@ def sync_legacy_card_lateral(card, cs, cc) -> None:
 
 def sync_legacy_card_aol(card) -> None:
   cs = getattr(getattr(card, "CI", None), "CS", None)
-  if cs is not None and getattr(getattr(cs, "CP", None), "carFingerprint", None) in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}:
+  if cs is not None and getattr(getattr(cs, "CP", None), "carFingerprint", None) in (
+      FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2022_AU}):
     intent = getattr(card, "aol_card_intent", None)
     settings = getattr(intent, "settings", None)
     cs.aol_enabled = bool(settings.enabled) if settings is not None else bool(card.params.get_bool("AlwaysOnLateral"))
