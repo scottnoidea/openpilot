@@ -396,6 +396,21 @@ class CarController(CarControllerBase):
             ready=wheel_ready, lkas_active=True, in_drive=in_drive,
             steering_active=self.angle_was_active and CC.latActive,
           ))
+        elif self.CP.carFingerprint == CAR.SUBARU_OUTBACK_2022_AU:
+          # Keep the existing steady reminder handling on 0x322. The AU 0x3C4
+          # path passes through unchanged. Never replace a flashing alert,
+          # chime or collision warning with a lower-priority steering prompt.
+          active = bool(self.angle_was_active and CC.latActive and not outback_lkas_off)
+          dash = CS.es_lkas_state_msg
+          if dash["LKAS_Alert"] == 0 and dash["LKAS_Alert_Msg"] == 1:
+            dash = dict(dash, LKAS_Alert_Msg=0)
+          can_sends.append(subarucan.create_es_lkas_state(
+            self.packer, self.frame // 10, dash, active, hud_control.visualAlert,
+            active and hud_control.leftLaneVisible, active and hud_control.rightLaneVisible,
+            hud_control.leftLaneDepart, hud_control.rightLaneDepart,
+            ready=False, lkas_active=active, in_drive=CS.out.gearShifter == structs.CarState.GearShifter.drive,
+            steering_active=False,
+          ))
         else:
           lkas_active = self.angle_was_active if self.CP.carFingerprint in GEN2_ANGLE_PORTS else CC.enabled
           if outback_lkas_off:
