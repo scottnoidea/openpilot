@@ -14,50 +14,60 @@ class TestOutbackLkas(unittest.TestCase):
     return self.toggle.update(main=main, fault=fault, dash=dash, counter=(self.tick + skip) % 16, stamp=stamp,
                               request=request, request_stamp=stamp, hands=hands, alert_stamp=stamp, main_stamp=stamp)
 
-  def test_session_starting_in_either_camera_mode(self):
-    for dash in (1, 2, 1, 0):
-      self.assertTrue(self.frame(dash))
-    self.assertTrue(self.frame(0, elapsed=0))
-    self.assertFalse(self.frame(0))
-    self.assertTrue(self.frame(1, main=False))
-    self.assertTrue(self.frame(0))
-    self.assertFalse(self.frame(0))
-
-  def test_coalesced_frame_and_delayed_stock_release(self):
-    self.frame(0)
-    self.assertFalse(self.frame(0))
-    self.assertTrue(self.frame(2, elapsed=0, skip=1))
+  def test_absolute_selection_and_counter_wrap(self):
+    # True is a veto. Ready and active are one selection.
+    self.assertTrue(self.frame(1))
+    self.assertFalse(self.frame(2, request=True))
+    self.assertFalse(self.frame(1))
     self.assertTrue(self.frame(0, request=True))
-    self.assertTrue(self.frame(0, elapsed=2))
-    self.assertFalse(self.frame(0))
+    self.assertTrue(self.frame(0))
+    self.assertTrue(self.frame(2, main=False))
+    self.assertTrue(self.frame(2, request=True))
+    self.assertFalse(self.frame(2, request=True))
+
+  def test_coalesced_off_and_repeated_tick(self):
+    self.assertTrue(self.frame(1))
+    self.assertTrue(self.frame(1, elapsed=0))
+    self.assertFalse(self.frame(1))
+    self.assertFalse(self.frame(2, skip=1))
+    self.assertTrue(self.frame(0, elapsed=0, skip=2))
+    self.assertTrue(self.frame(1, elapsed=0, skip=3))
+    self.assertTrue(self.frame(1))
+    self.assertFalse(self.frame(1))
+    self.assertTrue(self.frame(3))
 
   def test_warning_or_fault_cannot_restore_steering(self):
     for reason in (dict(hands=True), dict(fault=True)):
       self.frame(2)
       self.assertTrue(self.frame(2, **reason))
-      for dash in (0, 0, 1, 0, 0):
+      for dash in (0, 0, 1, 1, 2):
         self.assertTrue(self.frame(dash))
       self.frame(0, main=False)
-      self.assertTrue(self.frame(0))
-      self.assertFalse(self.frame(0))
+      self.assertTrue(self.frame(1))
+      self.assertFalse(self.frame(1))
+
+  def test_reselection_after_prompt_without_cycling_main(self):
+    self.frame(1)
+    self.assertFalse(self.frame(2))
+    self.assertTrue(self.frame(2, hands=True))
+    for dash in (0, 0, 1, 2):  # cancellation and recovery alone cannot re-arm
+      self.assertTrue(self.frame(dash))
+    self.assertTrue(self.frame(0))
+    self.assertTrue(self.frame(1))
+    self.assertFalse(self.frame(2))
 
   def test_stock_request_without_a_selection(self):
-    self.frame(0)
-    self.assertFalse(self.frame(0))
-    self.assertFalse(self.frame(0, skip=1))
-    self.assertTrue(self.frame(0, request=True))
-    for dash in (0, 0, 0, 1, 0):
-      self.assertTrue(self.frame(dash))
-    self.assertFalse(self.frame(0))
+    for request in (False, False, True, True, False, False):
+      self.assertTrue(self.frame(0, request=request))
 
   def test_frozen_camera(self):
-    self.frame(0)
-    self.assertFalse(self.frame(0))
+    self.frame(1)
+    self.assertFalse(self.frame(1))
     for _ in range(26):
-      off = self.frame(0, elapsed=0)
+      off = self.frame(1, elapsed=0)
     self.assertTrue(off)
-    self.assertTrue(self.frame(0))
-    self.assertTrue(self.frame(0))
+    self.assertTrue(self.frame(1))
+    self.assertTrue(self.frame(1))
 
   def test_fresh_state_blocks_stale_controls_without_cancelling_acc(self):
     from opendbc.car.subaru.tests.test_ascent_angle import setup_controller, step
@@ -74,10 +84,10 @@ class TestOutbackLkas(unittest.TestCase):
     for parser in parsers.values():
       parser.update([(1_000_000_000, frames)])
     state.out = state.update(parsers)
-    for n, (dash, expected) in enumerate(((0, 1), (1, 0), (2, 0), (0, 0), (0, 1)), start=1):
+    for n, (dash, expected) in enumerate(((0, 0), (1, 0), (2, 1), (1, 1), (0, 0), (0, 0)), start=1):
       camera = [packer.make_can_msg('ES_LKAS_State', 2, {'LKAS_Dash_State': dash}),
                 packer.make_can_msg('ES_DashStatus', 2, {'Cruise_On': 1}),
-                packer.make_can_msg('ES_LKAS_ANGLE', 2, {}),
+                packer.make_can_msg('ES_LKAS_ANGLE', 2, {'LKAS_Request': int(dash == 2)}),
                 packer.make_can_msg('ES_LKAS_Alert', 2, {})]
       for parser in parsers.values():
         parser.update([(1_000_000_000 + n * 100_000_000, camera)])
