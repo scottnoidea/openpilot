@@ -267,8 +267,15 @@ class CarState(CarStateBase):
         # Publish one persistent veto for both Controls and the CAN sender. A missed
         # carState tick or a stale HUD echo must never undo an OFF press.
         enabled = self.aol_enabled and stock_aol_qualified(self.CP, marked_only=True)
-        ret.genericToggle = self.outback_lkas.update(
-          main=bool(enabled and ret.cruiseState.available),
+        stock_request = cp_cam.vl["ES_LKAS_ANGLE"]["LKAS_Request"]
+        alert = cp_cam.vl["ES_LKAS_Alert"]["LKAS_Alert_Msg"]
+        ret.genericToggle = enabled and self.outback_lkas.update(
+          main=bool(ret.cruiseState.available),
+          main_stamp=int(cp_cam.ts_nanos["ES_DashStatus"]["Cruise_On"]),
+          request=bool(stock_request),
+          request_stamp=int(cp_cam.ts_nanos["ES_LKAS_ANGLE"]["LKAS_Request"]),
+          hands=alert in (1, 7),
+          alert_stamp=int(cp_cam.ts_nanos["ES_LKAS_Alert"]["LKAS_Alert_Msg"]),
           fault=bool(ret.steerFaultTemporary or ret.steerFaultPermanent or ret.accFaulted or cp_cam.bus_timeout),
           dash=int(self.es_lkas_state_msg["LKAS_Dash_State"]),
           counter=int(self.es_lkas_state_msg["COUNTER"]),
@@ -337,9 +344,12 @@ class CarState(CarStateBase):
   def get_can_parsers(CP):
     from opendbc.car.subaru.high_angle_guard import selected
     guard_checks = [("Brake_Pressure_L_R", 50), ("Brake_Pedal", 50)] if selected(CP) else []
+    camera_checks = [("ES_LKAS_Alert", 0)] if CP.flags & SubaruFlags.ASCENT_LKAS_ALERT else []
+    if CP.carFingerprint == CAR.SUBARU_OUTBACK_2022_AU:
+      camera_checks = [("ES_LKAS_Alert", 0), ("ES_LKAS_ANGLE", 0)]
     parsers = {
       Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], guard_checks, CanBus.alt if CP.flags & SubaruFlags.D_PLATFORM else CanBus.main),
-      Bus.cam: CANParser(DBC[CP.carFingerprint][Bus.pt], [("ES_LKAS_Alert", 0)] if CP.flags & SubaruFlags.ASCENT_LKAS_ALERT else [], CanBus.camera),
+      Bus.cam: CANParser(DBC[CP.carFingerprint][Bus.pt], camera_checks, CanBus.camera),
       Bus.alt: CANParser(DBC[CP.carFingerprint][Bus.pt], [], CanBus.alt)
     }
     if CP.flags & SubaruFlags.D_PLATFORM:
