@@ -71,7 +71,7 @@ def test_dash_uses_current_request_without_mutating_physical_template(car, enabl
     if any(frame[0] == 0x322 for frame in sends):
       expected = controller.angle_was_active if car in ANGLE_CARS else (lat_active if marked else enabled)
       dash = decoder.vl['ES_LKAS_State']
-      if car == CAR.SUBARU_LEGACY_2025:
+      if car in (CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2022_AU):
         assert bool(dash['LKAS_ACTIVE'])
         assert dash['LKAS_Dash_State'] == (2 if expected else (1 if state.out.cruiseState.available else 0))
       elif car in FROGGER_ANGLE_SIBLINGS:

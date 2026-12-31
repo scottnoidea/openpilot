@@ -53,7 +53,7 @@ class TestSubaruStopStartNative(unittest.TestCase):
     return libsafety_py.make_CANPacket(0x390, bus, bytes(data))
 
   def test_real_native_profile_positive_wrong_bus_payload_and_already_off(self):
-    for word in (401, 465):
+    for word in (401, 465, 16785):
       self.configure(word)
       for _ in range(12):
         self.feed()
@@ -79,11 +79,11 @@ class TestSubaruStopStartNative(unittest.TestCase):
   def test_state_zero_only_on_exact_outback_profile_and_no_latch_between_profiles(self):
     for experience in (0, 32, 1, 64):
       # Reinitialize after 465: its state-zero permission must never leak to Legacy.
-      for word in (465, 401, 465, 1425, 209, 464, 466):
+      for word in (465, 401, 16785, 401, 16784, 16786, 465, 1425, 209, 464, 466):
         self.configure(word, experience)
         for _ in range(12):
           self.feed(state=0)
-        self.assertEqual(bool(self.safety.safety_tx_hook(self.command())), word == 465 and experience in (0, 32),
+        self.assertEqual(bool(self.safety.safety_tx_hook(self.command())), word in (465, 16785) and experience in (0, 32),
                          (word, experience))
 
   def test_outback_state_zero_retains_guards_and_off_acknowledgement(self):

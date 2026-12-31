@@ -36,7 +36,8 @@ def test_actual_startup_factory_card_controls_native(enabled, manual, aol, subar
     assert cp.pcmCruise and not cp.openpilotLongitudinalControl and not cp.alphaLongitudinalAvailable
     assert cp.alternativeExperience == (32 if aol else 0) and not cp.dashcamOnly
     base_word = 209 if candidate == CAR.SUBARU_OUTBACK_2023 else 145
-    assert cp.safetyConfigs[0].safetyParam == base_word | (256 if enabled else 0)
+    option = 256 | 16384 if candidate == CAR.SUBARU_OUTBACK_2022_AU else 256
+    assert cp.safetyConfigs[0].safetyParam == base_word | (option if enabled else 0)
     sd, controls = SelfdriveD(CP=cp), Controls()
     stream = CompleteCan(ci)
     base = time.monotonic_ns() + 100_000_000 if base_ns is None else base_ns
@@ -176,7 +177,7 @@ def test_actual_startup_factory_card_controls_native(enabled, manual, aol, subar
         if any(address == 0x322 for address, _, _ in outgoing):
           dash = dash_decoder.vl['ES_LKAS_State']
           expected = ci.CC.angle_was_active if steering_name == 'ES_LKAS_ANGLE' else card.sm['carControl'].latActive
-          if candidate == 'SUBARU_LEGACY_2025':
+          if candidate in (CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2022_AU):
             assert bool(dash['LKAS_ACTIVE']), (candidate, tick, expected, dash)
             if not cs.cruiseState.available or cs.steerFaultTemporary or cs.steerFaultPermanent:
               assert not ci.CC.aol_dash_green_last, (candidate, tick, dash)
@@ -226,7 +227,7 @@ def test_actual_startup_factory_card_controls_native(enabled, manual, aol, subar
         assert not command.enabled and not command.latActive and not command.longActive, row
         assert not safety.get_controls_allowed() and safety.aol_get_permission_mask() == 0, row
       assert dash_emissions >= 20
-      state_supported = engine_state in (1, 2) or (engine_state == 0 and candidate == CAR.SUBARU_OUTBACK_2023)
+      state_supported = engine_state in (1, 2) or (engine_state == 0 and candidate in (CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU))
       assert bool(startup_emissions) == (enabled and state_supported and not panda_fault)
       assert len(startup_emissions) <= 6
       if startup_emissions:
@@ -257,7 +258,8 @@ def test_late_native_configuration_still_gets_one_qualified_request(aol, subaru_
 
 @pytest.mark.parametrize('aol', [False, True])
 @pytest.mark.parametrize('enabled,engine_state,panda_fault', [(True, 0, False), (False, 0, False), (True, 0, True), (True, 3, False)])
-def test_outback_state_zero_actual_callers(aol, enabled, engine_state, panda_fault, subaru_native_pair, tmp_path):
+@pytest.mark.parametrize('candidate', [CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU])
+def test_outback_state_zero_actual_callers(candidate, aol, enabled, engine_state, panda_fault, subaru_native_pair, tmp_path):
   test_actual_startup_factory_card_controls_native(enabled, False, aol, subaru_native_pair, tmp_path,
-                                                 candidate=CAR.SUBARU_OUTBACK_2023, base_ns=200_000_000_000_000,
+                                                 candidate=candidate, base_ns=200_000_000_000_000,
                                                  engine_state=engine_state, panda_fault=panda_fault)

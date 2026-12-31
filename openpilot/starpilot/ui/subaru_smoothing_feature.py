@@ -43,7 +43,7 @@ class SubaruSmoothingFeature:
       return ()
     raw, readable, valid, value = self.choice()
     cp = self.owner.vehicle_params()
-    default = .4 if cp.carFingerprint == 'SUBARU_OUTBACK_2023' else 0.
+    default = .4 if cp.carFingerprint in ('SUBARU_OUTBACK_2023', 'SUBARU_OUTBACK_2022_AU') else 0.
     shown = format(default if value is None else value, '.3f').rstrip('0').rstrip('.') or '0'
     dependencies = self.dependencies()
     developer, dev_readable = read_saved(self.owner.params, 'DeveloperUI', 8)

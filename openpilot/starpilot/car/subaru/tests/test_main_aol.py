@@ -102,7 +102,7 @@ def test_impreza_main_setting_is_exact_and_preserves_stock_assist_selection():
 
 def test_outback_main_intent_uses_only_existing_exact_native_profiles():
   from opendbc.car.subaru.interface import CarInterface
-  from opendbc.car.subaru.values import CAR, FROGGER_ANGLE_SIBLINGS, SubaruFlags
+  from opendbc.car.subaru.values import CAR, LEGACY_LKAS_CARS, SubaruFlags
   from opendbc.car.subaru.stock_aol import qualified
   from openpilot.starpilot.car.subaru.aol import create_intent
 
@@ -117,7 +117,7 @@ def test_outback_main_intent_uses_only_existing_exact_native_profiles():
     assert qualified(cp, marked_only=True)
     cp.safetyConfigs[0].safetyParam |= 2
     assert not qualified(cp) and not create_intent(cp, owner().settings).main_arm
-  for candidate in sorted(FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}):
+  for candidate in sorted(LEGACY_LKAS_CARS):
     legacy = CarInterface.get_non_essential_params(candidate)
     legacy.alternativeExperience = 32
     legacy_intent = create_intent(legacy, owner().settings)
@@ -154,7 +154,7 @@ def test_outback_main_intent_uses_only_existing_exact_native_profiles():
 def test_legacy_2025_manumatic_and_aol_intent():
   from opendbc.car.subaru.interface import CarInterface
   from opendbc.car.subaru.stock_aol import qualified
-  from opendbc.car.subaru.values import CAR, FROGGER_ANGLE_SIBLINGS
+  from opendbc.car.subaru.values import CAR, LEGACY_LKAS_CARS
   from openpilot.starpilot.aol.intent import independent_axis_requested
   from openpilot.starpilot.car.events import unsupported_gear
   from openpilot.starpilot.car.subaru.aol import create_intent
@@ -175,7 +175,7 @@ def test_legacy_2025_manumatic_and_aol_intent():
   assert independent_axis_requested(aol_settings)
   assert not independent_axis_requested(disabled_settings)
 
-  for candidate in sorted(FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}):
+  for candidate in sorted(LEGACY_LKAS_CARS):
     legacy = CarInterface.get_non_essential_params(candidate)
     legacy.alternativeExperience = 32
     assert not unsupported_gear(legacy, Gear.manumatic)
@@ -260,7 +260,7 @@ def test_legacy_2025_line_visibility_and_passive_dashcam_chimes():
   drive.radar_recovery_enabled = False
   vars(drive)['state_machine'] = SimpleNamespace(current_alert_types=[], soft_disable_timer=0)
   vars(drive)['sm'] = _Sm()
-  for fingerprint in ("SUBARU_LEGACY_2025", "SUBARU_IMPREZA_2025", "SUBARU_CROSSTREK_2025"):
+  for fingerprint in ("SUBARU_OUTBACK_2022_AU", "SUBARU_LEGACY_2025", "SUBARU_IMPREZA_2025", "SUBARU_CROSSTREK_2025"):
     drive.CP = structs.CarParams(carFingerprint=fingerprint, passive=True)
     drive.AM = AlertManager()
     drive.legacy_2025_green_wheel_active = True
@@ -289,7 +289,7 @@ def test_legacy_2025_manumatic_driver_monitoring_isolation(tmp_path):
 
   params = Params(str(tmp_path))
   assert _read_allow_manumatic(params) is None
-  for fingerprint, expected in (("SUBARU_OUTBACK_2023", False), ("SUBARU_LEGACY_2025", True),
+  for fingerprint, expected in (("SUBARU_OUTBACK_2023", False), ("SUBARU_OUTBACK_2022_AU", True), ("SUBARU_LEGACY_2025", True),
                                 ("SUBARU_IMPREZA_2025", True), ("SUBARU_CROSSTREK_2025", True)):
     params.put("CarParams", structs.CarParams(carFingerprint=fingerprint).to_bytes(), block=True)
     assert _read_allow_manumatic(params) is expected

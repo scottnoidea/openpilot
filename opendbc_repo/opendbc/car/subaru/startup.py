@@ -14,21 +14,24 @@ def checksum(address, data):
 
 def supported(cp):
   try:
-    return (qualified(cp) and cp.brand == 'subaru' and cp.carFingerprint in (CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2023) and
+    return (qualified(cp) and cp.brand == 'subaru' and cp.carFingerprint in (CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2023,
+                                                                        CAR.SUBARU_OUTBACK_2022_AU) and
             not cp.notCar and not cp.passive and not cp.dashcamOnly and not cp.openpilotLongitudinalControl and
             cp.pcmCruise and len(cp.safetyConfigs) == 1 and
             cp.safetyConfigs[0].safetyModel == structs.CarParams.SafetyModel.subaru and
-            cp.safetyConfigs[0].safetyParam in (145, 209, 401, 465, 1169, 1425))
+            cp.safetyConfigs[0].safetyParam in (145, 209, 401, 465, 1169, 1425, 16785))
   except (AttributeError, IndexError, TypeError):
     return False
 
 
 def selected(cp):
-  return bool(supported(cp) and cp.flags & SubaruFlags.STOP_START_OFF and cp.safetyConfigs[0].safetyParam in (401, 465, 1425))
+  return bool(supported(cp) and cp.flags & SubaruFlags.STOP_START_OFF and cp.safetyConfigs[0].safetyParam in (401, 465, 1425, 16785))
 
 
 def prepare(cp, enabled):
   if enabled and supported(cp):
+    if cp.carFingerprint == CAR.SUBARU_OUTBACK_2022_AU:
+      cp.safetyConfigs[0].safetyParam |= int(SubaruSafetyFlags.AU_STOP_START_STATE_ZERO)
     cp.flags |= int(SubaruFlags.STOP_START_OFF)
     cp.safetyConfigs[0].safetyParam |= int(SubaruSafetyFlags.STOP_START_BUTTON)
   return cp
@@ -37,7 +40,7 @@ def prepare(cp, enabled):
 class StartupSources:
   def __init__(self, cp=None):
     self.buses = dict(BUSES)
-    self.state_zero_supported = cp is not None and selected(cp) and cp.carFingerprint == CAR.SUBARU_OUTBACK_2023
+    self.state_zero_supported = cp is not None and selected(cp) and cp.carFingerprint in (CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU)
     if cp is not None and cp.carFingerprint == CAR.SUBARU_OUTBACK_2023:
       self.buses[0x48] = 1
     self.blocked = False

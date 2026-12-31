@@ -57,7 +57,7 @@ class TestAngleHandoff(unittest.TestCase):
 class TestIndependentAngleEnvelope(unittest.TestCase):
   def test_dom_aol_envelope_uses_actual_steering_request(self):
     cars = (CAR.SUBARU_CROSSTREK_2025, CAR.SUBARU_IMPREZA_2025, CAR.SUBARU_LEGACY_2025, CAR.SUBARU_ASCENT_2023,
-            CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023)
+            CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU)
     for car in cars:
       cases = ((5., 199.5, True), (5., -199.5, True), (5., 200., True), (5., -200., True),
                (5., 201., False), (5., -201., False), (.4, 10., False), (.5, 10., True)) \
@@ -166,7 +166,7 @@ class TestIndependentAngleEnvelope(unittest.TestCase):
 
   def test_ordinary_engagement_preserves_transmitted_history_and_other_profiles(self):
     for car in (CAR.SUBARU_CROSSTREK_2025, CAR.SUBARU_IMPREZA_2025, CAR.SUBARU_LEGACY_2025, CAR.SUBARU_ASCENT_2023,
-                CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023):
+                CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU):
       for speed, angle in ((5., 200.), (.4, 10.)):
         with self.subTest(car=car, speed=speed, angle=angle):
           _, controller, command, state = setup_controller(car)

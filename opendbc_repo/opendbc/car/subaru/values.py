@@ -85,6 +85,7 @@ class SubaruSafetyFlags(IntFlag):
   ANGLE_MAIN_BUS = 32
   AVH_STARTUP = 1024
   STOP_START_BUTTON = 256
+  AU_STOP_START_STATE_ZERO = 16384
   ASCENT_LKAS_ALERT = 2048
 
 
@@ -246,6 +247,11 @@ class CAR(Platforms):
     SUBARU_OUTBACK.specs,
     flags=SubaruFlags.LKAS_ANGLE | SubaruFlags.D_PLATFORM,
   )
+  SUBARU_OUTBACK_2022_AU = SubaruGen2PlatformConfig(
+    [SubaruCarDocs("Subaru Outback (Australia) 2022", "All", car_parts=CarParts.common([CarHarness.subaru_d]))],
+    SUBARU_OUTBACK.specs,
+    flags=SubaruFlags.LKAS_ANGLE,
+  )
   SUBARU_ASCENT_2023 = SubaruGen2PlatformConfig(
     [SubaruCarDocs("Subaru Ascent 2023", "All", car_parts=CarParts.common([CarHarness.subaru_d]))],
     SUBARU_ASCENT.specs,
@@ -285,6 +291,8 @@ EARLY_GLOBAL_TORQUE_CARS = frozenset((CAR.SUBARU_IMPREZA, CAR.SUBARU_CROSSTREK_2
 
 
 FROGGER_ANGLE_SIBLINGS = frozenset((CAR.SUBARU_IMPREZA_2025, CAR.SUBARU_CROSSTREK_2025))
+# Shared camera button, cruise intent and cluster behaviour. Steering tuning is separate.
+LEGACY_LKAS_CARS = FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2022_AU}
 
 
 FW_QUERY_CONFIG = FwQueryConfig(

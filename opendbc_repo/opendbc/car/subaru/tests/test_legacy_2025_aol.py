@@ -7,7 +7,7 @@ from opendbc.car.subaru.carcontroller import CarController
 from opendbc.car.subaru.carstate import CarState
 from opendbc.car.subaru.interface import CarInterface
 from opendbc.car.subaru.tests.test_ascent_angle import setup_controller, step
-from opendbc.car.subaru.values import CAR, FROGGER_ANGLE_SIBLINGS, CanBus, DBC
+from opendbc.car.subaru.values import CAR, LEGACY_LKAS_CARS, CanBus, DBC
 from opendbc.safety.tests import test_subaru_gen2_angle_pair as pair
 
 
@@ -23,7 +23,7 @@ def _step_to_hud(controller, command, state):
 
 class TestLegacy2025Aol(unittest.TestCase):
   def test_lkas_dash_state_toggle_emits_button_event_and_toggles_aol(self):
-    for candidate in sorted(FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}):
+    for candidate in sorted(LEGACY_LKAS_CARS):
       with self.subTest(candidate=candidate):
         cp = CarInterface.get_params(candidate, {0: {}, 1: {}, 2: {}}, [], False, False, False)
         _, frames = pair.TestSubaruGen2AnglePair.sources(candidate)
@@ -71,7 +71,7 @@ class TestLegacy2025Aol(unittest.TestCase):
         self.assertFalse(state.lateral_off)
 
   def test_aol_mode_transitions_and_lkas_button_behavior(self):
-    for candidate in sorted(FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}):
+    for candidate in sorted(LEGACY_LKAS_CARS):
       with self.subTest(candidate=candidate):
         cp = CarInterface.get_params(candidate, {0: {}, 1: {}, 2: {}}, [], False, False, False)
         _, frames = pair.TestSubaruGen2AnglePair.sources(candidate)
@@ -370,7 +370,7 @@ class TestLegacy2025Aol(unittest.TestCase):
       self.assertEqual(info_parser.vl['ES_Infotainment']['LKAS_State_Infotainment'], 3)
 
   def test_carcontroller_aol_manumatic_and_unauthorized_gate(self):
-    for candidate in sorted(FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}):
+    for candidate in sorted(LEGACY_LKAS_CARS):
       with self.subTest(candidate=candidate):
         cp, _, command, state = setup_controller(candidate)
         cp.alternativeExperience = 32
@@ -403,7 +403,7 @@ class TestLegacy2025Aol(unittest.TestCase):
         self.assertEqual(decoded['LKAS_Request'], 0)
 
   def test_legacy_2025_manumatic_transition_and_between_detent_gears(self):
-    for candidate in sorted(FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}):
+    for candidate in sorted(LEGACY_LKAS_CARS):
       with self.subTest(candidate=candidate):
         cp = CarInterface.get_params(candidate, {0: {}, 1: {}, 2: {}}, [], False, False, False)
         _, frames = pair.TestSubaruGen2AnglePair.sources(candidate)
@@ -501,7 +501,7 @@ class TestLegacy2025Aol(unittest.TestCase):
     self.assertEqual(hud['LKAS_Left_Line_Visible'], 1)
 
   def test_aol_wheel_icon_park_reverse_neutral_and_shift_debounce(self):
-    for candidate in sorted(FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}):
+    for candidate in sorted(LEGACY_LKAS_CARS):
       with self.subTest(candidate=candidate):
         cp, _, command, state = setup_controller(candidate)
         cp.alternativeExperience = 32

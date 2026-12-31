@@ -387,7 +387,9 @@ static safety_config subaru_init(uint16_t raw_param) {
 #else
   const bool avh = false;
 #endif
-  const bool stop_start = ((param == 401U) || (param == 465U) || (avh && (param == 1425U))) &&
+  // AU Outback uses Legacy routing and the Outback state-zero startup acknowledgement contract.
+  const bool au_stop_start = param == (401U | 16384U);
+  const bool stop_start = (au_stop_start || (param == 401U) || (param == 465U) || (avh && (param == 1425U))) &&
     (((unsigned int)alternative_experience == 0U) || ((unsigned int)alternative_experience == 32U));
   const uint16_t base_param = stop_start ? ((param == 465U) ? 209U : 145U) : (avh ? (param & ~1024U) : param);
   const bool sibling_hud = (base_param == 2065U);
@@ -495,7 +497,7 @@ static safety_config subaru_init(uint16_t raw_param) {
   // revert this in the PR that re-enables Subaru longitudinal: https://github.com/commaai/opendbc/pull/3689
 
   subaru_avh_init(avh);
-  subaru_stop_start_init(stop_start, (uint8_t)(subaru_d_platform ? SUBARU_ALT_BUS : SUBARU_MAIN_BUS), param == 465U);
+  subaru_stop_start_init(stop_start, (uint8_t)(subaru_d_platform ? SUBARU_ALT_BUS : SUBARU_MAIN_BUS), (param == 465U) || au_stop_start);
   subaru_sng_reset(((param == 8U) || (param == 520U)) &&
     (((unsigned int)alternative_experience == 0U) || ((unsigned int)alternative_experience == 32U)));
   subaru_software_reset(((param == 512U) || (param == 520U)) && (((unsigned int)alternative_experience == 0U) ||
@@ -506,7 +508,7 @@ static safety_config subaru_init(uint16_t raw_param) {
   subaru_aol_legacy_2025 = legacy_2025 || (base_param == 17U) || sibling_hud;
   subaru_aol_enabled = ((unsigned int)alternative_experience == 32U) &&
     ((param == 209U) || (param == 465U) || (param == 16U) || (param == 0U) || (param == 1U) || (param == 17U) || (param == 145U) ||
-     avh || sibling_hud || (param == 177U) || (param == 401U) || (param == 8U) || (param == 520U) || (param == 512U) || (param == 2225U));
+     au_stop_start || avh || sibling_hud || (param == 177U) || (param == 401U) || (param == 8U) || (param == 520U) || (param == 512U) || (param == 2225U));
   subaru_aol_main_arm = subaru_aol_enabled && ((base_param == 17U) || sibling_hud || impreza_main || subaru_d_platform || legacy_2025 || subaru_early_global_torque);
   if (subaru_aol_enabled) {
     static const AolSafetyPolicy policy = {

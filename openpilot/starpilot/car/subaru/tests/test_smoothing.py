@@ -45,7 +45,7 @@ def test_malformed_choice_is_not_a_tune(raw):
     tune.selected(raw)
 
 
-@pytest.mark.parametrize('candidate,expected', [(CAR.SUBARU_OUTBACK_2023, .4), (CAR.SUBARU_FORESTER_2022, 0.),
+@pytest.mark.parametrize('candidate,expected', [(CAR.SUBARU_OUTBACK_2023, .4), (CAR.SUBARU_OUTBACK_2022_AU, .4), (CAR.SUBARU_FORESTER_2022, 0.),
                                                (CAR.SUBARU_ASCENT_2023, 0.), (CAR.SUBARU_FORESTER, 0.)])
 def test_platform_defaults_and_no_native_authority(tmp_path, candidate, expected):
   original = cp_for(candidate)

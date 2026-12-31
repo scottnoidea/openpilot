@@ -14,10 +14,10 @@ AlertLevel = log.DriverMonitoringState.AlertLevel
 
 
 def _forward_gear_allowed(cp, gear) -> bool:
-  from opendbc.car.subaru.values import CAR as SUBARU_CAR, FROGGER_ANGLE_SIBLINGS
+  from opendbc.car.subaru.values import LEGACY_LKAS_CARS
   gears = car.CarState.GearShifter
   return gear in (gears.drive, gears.sport, gears.low, gears.brake) or (
-    cp.carFingerprint in FROGGER_ANGLE_SIBLINGS | {SUBARU_CAR.SUBARU_LEGACY_2025} and gear == gears.manumatic)
+    cp.carFingerprint in LEGACY_LKAS_CARS and gear == gears.manumatic)
 
 
 def stock_lateral_role(self, CS, native, intent=None, *, allow_independent_cancel=False, allow_independent_brake=False,
@@ -62,7 +62,7 @@ def stock_lateral_role(self, CS, native, intent=None, *, allow_independent_cance
     previous = getattr(self, 'aol_axis_decision', None)
     from opendbc.car.gm.aol import qualified_gm
     from opendbc.car.subaru.stock_aol import qualified as subaru_qualified
-    from opendbc.car.subaru.values import CAR as SUBARU_CAR, FROGGER_ANGLE_SIBLINGS
+    from opendbc.car.subaru.values import LEGACY_LKAS_CARS
 
     gas_role = bool((self.CP.brand == 'hyundai' and len(self.CP.safetyConfigs) == 1 and
       (stock_canfd_qualified(self.CP, marked_only=True) or hkg_stock) or self.CP.brand == 'gm' and qualified_gm(self.CP) and self.CP.pcmCruise and
@@ -74,7 +74,7 @@ def stock_lateral_role(self, CS, native, intent=None, *, allow_independent_cance
       (previous.native_acknowledged or allow_expired_source) and not previous.longitudinal_active and
       (CS.gearShifter == car.CarState.GearShifter.drive or self.CP.brand == 'gm' and
        CS.gearShifter == car.CarState.GearShifter.low or
-       self.CP.carFingerprint in FROGGER_ANGLE_SIBLINGS | {SUBARU_CAR.SUBARU_LEGACY_2025} and
+       self.CP.carFingerprint in LEGACY_LKAS_CARS and
        CS.gearShifter == car.CarState.GearShifter.manumatic) and isfinite(CS.vEgoRaw) and isfinite(CS.vEgo))
   rules = self.events.event_rules
   stock_user = stock_lateral_user_event(self.CP)

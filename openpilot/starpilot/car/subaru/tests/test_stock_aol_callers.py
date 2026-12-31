@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 from opendbc.can import CANParser
 from opendbc.car import Bus, gen_empty_fingerprint, structs
-from opendbc.car.subaru.values import CAR, DBC, FROGGER_ANGLE_SIBLINGS
+from opendbc.car.subaru.values import CAR, DBC, FROGGER_ANGLE_SIBLINGS, LEGACY_LKAS_CARS
 from opendbc.car.subaru.fingerprints import FW_VERSIONS
 from opendbc.safety.tests.libsafety import libsafety_py
 from openpilot.cereal import log, messaging
@@ -49,6 +49,8 @@ def test_actual_full_engage_brake_reverse_temporary_recovery_mainoff(candidate, 
     safety = libsafety_py.libsafety
     assert cp.pcmCruise and not cp.openpilotLongitudinalControl and not cp.alphaLongitudinalAvailable
     assert cp.alternativeExperience == (32 if aol else 0) and not cp.dashcamOnly
+    if candidate == CAR.SUBARU_OUTBACK_2022_AU:
+      assert cp.safetyConfigs[0].safetyParam == (16785 if preferences and preferences.get('SubaruStopStartOff') else 145)
     if candidate == CAR.SUBARU_IMPREZA_2020:
       prefs = preferences or {}
       expected_word = (4096 if aol else 0) | (512 if prefs.get('SubaruRedneckCruise') else 0) | (8 if prefs.get('SubaruSNG') else 0)
@@ -210,6 +212,9 @@ def test_actual_full_engage_brake_reverse_temporary_recovery_mainoff(candidate, 
             values['Steering_Torque']['Steer_Warning'] = int(137 <= tick < 148 or temporary)
         if camera_hud and candidate in FROGGER_ANGLE_SIBLINGS:
           values['ES_LKAS_Alert'] = {'LKAS_Alert': 25, 'LKAS_HUD_Lights': 0}
+        if candidate == CAR.SUBARU_OUTBACK_2022_AU:
+          # Toggle off then on with MAIN alone, then repeat with stock ACC set.
+          values['ES_LKAS_State'] = {'LKAS_Dash_State': int(360 <= tick < 370 or 420 <= tick < 430)}
         incoming = stream.frames(values, tick=tick)
         if source_outage:
           pending_host_can.append((now, incoming))
@@ -381,7 +386,7 @@ def test_actual_full_engage_brake_reverse_temporary_recovery_mainoff(candidate, 
         if any(address == 0x322 for address, _, _ in outgoing):
           dash = dash_decoder.vl['ES_LKAS_State']
           expected = ci.CC.angle_was_active if steering_name == 'ES_LKAS_ANGLE' else card.sm['carControl'].latActive
-          if candidate in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}:
+          if candidate in LEGACY_LKAS_CARS:
             assert bool(dash['LKAS_ACTIVE']), (candidate, tick, expected, dash)
             dash_green = ci.CC.aol_dash_green_last
             if not cs.cruiseState.available or cs.steerFaultTemporary or cs.steerFaultPermanent:
@@ -543,7 +548,8 @@ def test_actual_full_engage_brake_reverse_temporary_recovery_mainoff(candidate, 
         if not (exit_gear or paddle_eps) and 240 <= tick < 255:
           assert not command.latActive and bool(intent and intent.lateralArmed) == aol and row['cardLatch'] == aol and row['permission'] == 0, row
         main_rearm = aol and candidate in (CAR.SUBARU_CROSSTREK_2025, CAR.SUBARU_IMPREZA_2025, CAR.SUBARU_IMPREZA_2020,
-                                         CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_CROSSTREK_2018, CAR.SUBARU_IMPREZA)
+                                         CAR.SUBARU_LEGACY_2025, CAR.SUBARU_OUTBACK_2022_AU, CAR.SUBARU_OUTBACK_2023,
+                                         CAR.SUBARU_CROSSTREK_2018, CAR.SUBARU_IMPREZA)
         if not (paddle_eps or exit_gear and exit_tick >= 310) and 330 <= tick < (350 if main_rearm else 400):
           assert not command.latActive and not bool(intent and intent.allowedLatch), row
         if rearm_on_brake and 355 <= tick < 365:
@@ -554,6 +560,9 @@ def test_actual_full_engage_brake_reverse_temporary_recovery_mainoff(candidate, 
           assert all(not frame['request'] and frame['output'] == 0 and frame['nativeAccepted'] for frame in row['steering']), row
         if main_rearm and not exit_transition and 375 <= tick < 400 and rearm_on_brake not in (1, 2):
           assert command.latActive and row['cardLatch'] and row['permission'] == 1 and not row['controls'], row
+        if candidate == CAR.SUBARU_OUTBACK_2022_AU and (365 <= tick < 370 or 425 <= tick < 430):
+          assert not command.latActive and cs.cruiseState.enabled == cruise and not command.longActive, row
+          assert all(not frame['request'] and frame['nativeAccepted'] for frame in decoded_steering), row
         if tick >= 440:
           assert command.latActive and bool(intent and intent.allowedLatch) == aol and row['permission'] == int(aol), row
       assert len(active_emissions) >= 4, rows[65:90]
@@ -901,3 +910,10 @@ def test_actual_crosstrek_paddle_eps_pause(subaru_native_pair, tmp_path, pedal):
   test_actual_full_engage_brake_reverse_temporary_recovery_mainoff(
     CAR.SUBARU_IMPREZA_2020, subaru_native_pair, tmp_path, main_only=True, manual_ratio=145, paddle_eps=pedal,
     preferences={'SubaruSNG': True})
+
+
+@pytest.mark.parametrize('stop_start', [False, True])
+def test_outback_au_legacy_controls_and_native_negotiation(subaru_native_pair, tmp_path, stop_start):
+  test_actual_full_engage_brake_reverse_temporary_recovery_mainoff(
+    CAR.SUBARU_OUTBACK_2022_AU, subaru_native_pair, tmp_path, camera_hud=True,
+    preferences={'SubaruStopStartOff': stop_start})

@@ -34,6 +34,18 @@ FW_VERSIONS = {
       b'\x01\xfe\xfa\x00\x00',
     ],
   },
+  CAR.SUBARU_OUTBACK_2022_AU: {
+    (Ecu.abs, 0x7b0, None): [
+      b'\xa1 "u\x01',
+    ],
+    (Ecu.fwdCamera, 0x787, None): [
+      b'\x06!\x00\x04+\x00\x00\x00\x00\x00',
+    ],
+    (Ecu.engine, 0x7a2, None): [
+      b'\xe1\xa2`@\x07',
+    ],
+  },
+
   CAR.SUBARU_ASCENT_2023: {
     (Ecu.abs, 0x7b0, None): [
       b'\xa5 #\x03\x00',

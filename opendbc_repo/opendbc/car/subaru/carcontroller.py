@@ -8,7 +8,7 @@ from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.subaru import subarucan
 from opendbc.car.subaru.jacobw_angle import MAX_ANGLE as JACOBW_MAX_ANGLE, filter_angle as jacobw_filter_angle, limit_angle as jacobw_limit_angle
 from opendbc.car.subaru.stock_aol import qualified as subaru_aol_qualified
-from opendbc.car.subaru.values import CAR, FROGGER_ANGLE_SIBLINGS, DBC, GLOBAL_ES_ADDR, CanBus, CarControllerParams, SubaruFlags
+from opendbc.car.subaru.values import CAR, LEGACY_LKAS_CARS, FROGGER_ANGLE_SIBLINGS, DBC, GLOBAL_ES_ADDR, CanBus, CarControllerParams, SubaruFlags
 from opendbc.car.vehicle_model import VehicleModel
 
 # FIXME: These limits aren't exact. The real limit is more than likely over a larger time period and
@@ -18,7 +18,7 @@ MAX_STEER_RATE_FRAMES = 7  # tx control frames needed before torque can be cut
 CROSSTREK_ALPHA_ACCEL_RISE_PER_COMMAND = 1.0 * 5 * DT_CTRL
 CROSSTREK_ALPHA_ENGINE_BRAKE_PRESSURE = 70
 GEN2_ANGLE_PORTS = frozenset((CAR.SUBARU_CROSSTREK_2025, CAR.SUBARU_IMPREZA_2025, CAR.SUBARU_LEGACY_2025,
-                               CAR.SUBARU_ASCENT_2023, CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023))
+                               CAR.SUBARU_ASCENT_2023, CAR.SUBARU_FORESTER_2022, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU))
 
 
 class CarController(CarControllerBase):
@@ -132,7 +132,7 @@ class CarController(CarControllerBase):
     return self.aol_dash_green_last
 
   def _ascent_lkas_alert(self, CC, CS):
-    if (self.CP.carFingerprint not in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_ASCENT_2023, CAR.SUBARU_LEGACY_2025} or
+    if (self.CP.carFingerprint not in LEGACY_LKAS_CARS | {CAR.SUBARU_ASCENT_2023} or
         not self.CP.flags & SubaruFlags.ASCENT_LKAS_ALERT):
       return None
     dat = CS.es_lkas_alert_dat
@@ -211,12 +211,12 @@ class CarController(CarControllerBase):
                                          (abs(CS.out.steeringAngleDeg) < 120. or angle_continuation))
         gear_ok = (
           CS.out.gearShifter in (structs.CarState.GearShifter.drive, structs.CarState.GearShifter.manumatic)
-          if self.CP.carFingerprint in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}
+          if self.CP.carFingerprint in LEGACY_LKAS_CARS
           else CS.out.gearShifter == structs.CarState.GearShifter.drive
         )
         legacy_lateral_off = (
           self._legacy_2025_effective_lateral_off(CS, CC)
-          if self.CP.carFingerprint in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}
+          if self.CP.carFingerprint in LEGACY_LKAS_CARS
           else False
         )
         angle_available = (CC.latActive and aol_motion_ok and CS.out.cruiseState.available and
@@ -225,7 +225,7 @@ class CarController(CarControllerBase):
                            not legacy_lateral_off and
                            not CS.out.standstill and not CS.out.steerFaultTemporary and not CS.out.steerFaultPermanent)
         angle_active = self.angle_active(CS, angle_available)
-        if self.CP.carFingerprint in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}:
+        if self.CP.carFingerprint in LEGACY_LKAS_CARS:
           if angle_active and self.angle_was_active and abs(self.apply_angle_last - CS.out.steeringAngleDeg) > 5.0:
             self.eps_stall_count += 1
             if self.eps_stall_count >= 8:
@@ -245,7 +245,7 @@ class CarController(CarControllerBase):
           apply_angle = apply_std_steer_angle_limits(angle_target, self.apply_angle_last,
                                                      CS.out.vEgoRaw, CS.out.steeringAngleDeg, angle_active,
                                                      self.p.LEGACY_2025_ANGLE_LIMITS)
-        elif self.CP.carFingerprint in (CAR.SUBARU_ASCENT_2023, CAR.SUBARU_OUTBACK_2023):
+        elif self.CP.carFingerprint in (CAR.SUBARU_ASCENT_2023, CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU):
           apply_angle = apply_std_steer_angle_limits(actuators.steeringAngleDeg, self.apply_angle_last,
                                                      CS.out.vEgoRaw, CS.out.steeringAngleDeg, angle_active,
                                                      self.p.FIXED_ANGLE_LIMITS)
@@ -331,7 +331,7 @@ class CarController(CarControllerBase):
     can_sends.extend(send_sng(self, CC, CS, now_nanos))
 
     # *** alerts and pcm cancel ***
-    frogger_hud = self.CP.carFingerprint in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025}
+    frogger_hud = self.CP.carFingerprint in LEGACY_LKAS_CARS
     enabled_for_dash_2025 = (
       self._legacy_2025_aol_dash_green(
         hud_control,
@@ -427,7 +427,7 @@ class CarController(CarControllerBase):
                                                         self.CP.openpilotLongitudinalControl, cruise_brake > 0, cruise_throttle))
       else:
         cancel_frame_ready = True
-        if self.CP.carFingerprint in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_ASCENT_2023, CAR.SUBARU_LEGACY_2025}:
+        if self.CP.carFingerprint in LEGACY_LKAS_CARS | {CAR.SUBARU_ASCENT_2023}:
           stock_counter = CS.es_distance_msg["COUNTER"]
           cancel_frame_ready = stock_counter != self.ascent_es_distance_counter_last
           self.ascent_es_distance_counter_last = stock_counter

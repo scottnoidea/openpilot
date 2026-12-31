@@ -25,6 +25,6 @@ def unsupported_gear(cp, gear, *, regen_braking=False) -> bool:
     return gm_unsupported(cp, gear, regen_braking=regen_braking)
   if cp.brand == "subaru":
     from opendbc.car.structs import car
-    from opendbc.car.subaru.values import CAR, FROGGER_ANGLE_SIBLINGS
-    return cp.carFingerprint not in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025} and gear == car.CarState.GearShifter.manumatic
+    from opendbc.car.subaru.values import LEGACY_LKAS_CARS
+    return cp.carFingerprint not in LEGACY_LKAS_CARS and gear == car.CarState.GearShifter.manumatic
   return False

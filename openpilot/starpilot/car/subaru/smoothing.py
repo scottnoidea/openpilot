@@ -75,7 +75,7 @@ def prepare(cp, snapshot):
 def maximum_for(cp, snapshot):
   if not qualified(cp) or type(snapshot) is not Snapshot:
     raise ValueError('Unbound Subaru smoothing configuration')
-  return snapshot.manual if snapshot.manual is not None else (.4 if cp.carFingerprint == 'SUBARU_OUTBACK_2023' else 0.)
+  return snapshot.manual if snapshot.manual is not None else (.4 if cp.carFingerprint in ('SUBARU_OUTBACK_2023', 'SUBARU_OUTBACK_2022_AU') else 0.)
 
 
 def _canonical(value):

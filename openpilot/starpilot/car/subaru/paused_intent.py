@@ -4,7 +4,7 @@ from math import isfinite
 
 from opendbc.car import structs
 from opendbc.car.subaru.stock_aol import qualified
-from opendbc.car.subaru.values import CAR, FROGGER_ANGLE_SIBLINGS
+from opendbc.car.subaru.values import CAR, LEGACY_LKAS_CARS
 from openpilot.cereal import log
 from openpilot.starpilot.aol.runtime import AXIS_MAX_AGE_NS, SAFETY_MAX_AGE_NS
 from openpilot.starpilot.aol.wire import IntentState, SafetyState
@@ -231,7 +231,7 @@ def retain_paused_restriction(feedback, sm, cp, state, axis, stamp, now_ns, *, l
       state.accFaulted or state.doorOpen or state.seatbeltUnlatched or state.vehicleSensorsInvalid or
       state.steeringDisengage or state.buttonEvents or state.gasPressed and not paddle_eps or state.regenBraking or
       (not paddle and state.gearShifter != structs.CarState.GearShifter.drive and
-       not (cp.carFingerprint in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025} and
+       not (cp.carFingerprint in LEGACY_LKAS_CARS and
             state.gearShifter == structs.CarState.GearShifter.manumatic)) or
       not state.cruiseState.available or state.cruiseState.enabled or
       not 0 < feedback.healthy_feedback_ns <= now_ns or not feedback.healthy_inventory):
@@ -310,7 +310,7 @@ def retain_pending_restriction_recovery(feedback, sm, cp, state, axis, stamp, no
       state.accFaulted or state.doorOpen or state.seatbeltUnlatched or state.vehicleSensorsInvalid or
       state.steeringDisengage or state.buttonEvents or state.regenBraking or
       (not paddle and state.gearShifter != structs.CarState.GearShifter.drive and
-       not (cp.carFingerprint in FROGGER_ANGLE_SIBLINGS | {CAR.SUBARU_LEGACY_2025} and
+       not (cp.carFingerprint in LEGACY_LKAS_CARS and
             state.gearShifter == structs.CarState.GearShifter.manumatic)) or
       not state.cruiseState.available or state.cruiseState.enabled):
     return False

@@ -58,13 +58,13 @@ class StartupHarness:
     return request
 
 
-@pytest.mark.parametrize('candidate', [CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_LEGACY_2025])
+@pytest.mark.parametrize('candidate', [CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU, CAR.SUBARU_LEGACY_2025])
 @pytest.mark.parametrize('engine_state', [0, 1, 2, 3])
 def test_state_zero_only_on_selected_outback(candidate, engine_state):
   harness = StartupHarness(candidate)
   for _ in range(50):
     harness.step(engine_state)
-  expected = engine_state in (1, 2) or (candidate == CAR.SUBARU_OUTBACK_2023 and engine_state == 0)
+  expected = engine_state in (1, 2) or (candidate in (CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU) and engine_state == 0)
   assert bool(harness.emissions) == expected
   assert len(harness.emissions) <= 6
   if expected:
@@ -79,7 +79,7 @@ def test_state_zero_only_on_selected_outback(candidate, engine_state):
 
 
 def test_state_zero_requires_selected_profile():
-  for candidate in (CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_LEGACY_2025):
+  for candidate in (CAR.SUBARU_OUTBACK_2023, CAR.SUBARU_OUTBACK_2022_AU, CAR.SUBARU_LEGACY_2025):
     harness = StartupHarness(candidate, enabled=False)
     for _ in range(50):
       harness.step()

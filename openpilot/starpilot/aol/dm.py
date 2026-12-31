@@ -1,7 +1,7 @@
 def armed_lateral_current(cp, cs, intent, native, *, source_ns, now_ns, axis_session_id) -> bool:
   """Retain only a current deliberately armed native-permitted lateral owner."""
   from opendbc.car.structs import car
-  from opendbc.car.subaru.values import CAR as SUBARU_CAR, FROGGER_ANGLE_SIBLINGS
+  from opendbc.car.subaru.values import LEGACY_LKAS_CARS
   from openpilot.starpilot.aol.vehicle import policy_for
   from openpilot.starpilot.aol.runtime import AXIS_MAX_AGE_NS, SAFETY_MAX_AGE_NS, native_inventory_matches_cp
   try:
@@ -10,7 +10,7 @@ def armed_lateral_current(cp, cs, intent, native, *, source_ns, now_ns, axis_ses
       not cs.steerFaultTemporary and not cs.steerFaultPermanent and cs.cruiseState.available and
       (cs.gearShifter in (car.CarState.GearShifter.drive, car.CarState.GearShifter.low,
                          car.CarState.GearShifter.sport, car.CarState.GearShifter.brake) or
-       cp.carFingerprint in FROGGER_ANGLE_SIBLINGS | {SUBARU_CAR.SUBARU_LEGACY_2025} and
+       cp.carFingerprint in LEGACY_LKAS_CARS and
        cs.gearShifter == car.CarState.GearShifter.manumatic) and
       intent is not None and intent.settingsQualified and intent.allowedLatch and intent.lateralArmed and
       intent.producerSessionId and intent.carStateLogMonoTime == source_ns and
